@@ -27,3 +27,18 @@ export function slugify(text: string): string {
     .replace(/-+/g, '-')
     .trim()
 }
+
+// Normaliza el valor de un link social a una URL absoluta para usarla solo
+// al renderizar el href en el detalle público. El almacenamiento queda crudo
+// (fiel a lo que el usuario escribió). Soporta:
+//  - URL completa (http/https) -> tal cual
+//  - dominio con punto ("minegocio.com", "facebook.com/x") -> "https://" + valor
+//  - handle ("@minegocio" o "minegocio") -> base + valor(sin '@')
+// Vacío/blanks -> null (no se renderiza el botón).
+export function socialUrl(value: string | null | undefined, base: string): string | null {
+  const v = (value ?? '').trim()
+  if (!v) return null
+  if (/^https?:\/\//i.test(v)) return v
+  if (v.includes('.')) return `https://${v}`
+  return `${base}${v.replace(/^@/, '')}`
+}

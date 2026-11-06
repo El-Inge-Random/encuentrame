@@ -145,6 +145,9 @@ export async function createBusiness(formData: FormData) {
     city,
     state: (formData.get('state') as string)?.trim() || null,
     cover_image: (formData.get('cover_image') as string)?.trim() || null,
+    website: (formData.get('website') as string)?.trim() || null,
+    facebook: (formData.get('facebook') as string)?.trim() || null,
+    instagram: (formData.get('instagram') as string)?.trim() || null,
     // Los negocios nuevos quedan pendientes de aprobación por el admin.
     status: 'pending' as const,
   }
@@ -200,6 +203,9 @@ export async function updateBusiness(id: string, formData: FormData) {
     city,
     state: (formData.get('state') as string)?.trim() || null,
     cover_image: (formData.get('cover_image') as string)?.trim() || null,
+    website: (formData.get('website') as string)?.trim() || null,
+    facebook: (formData.get('facebook') as string)?.trim() || null,
+    instagram: (formData.get('instagram') as string)?.trim() || null,
     updated_at: new Date().toISOString(),
   }
 

@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
-import { Phone, MessageCircle, MapPin, Clock } from 'lucide-react'
+import { Phone, MessageCircle, MapPin, Clock, Globe, AtSign, ExternalLink } from 'lucide-react'
 import { getBusinessBySlug } from '@/app/actions/business'
-import { getDayName } from '@/lib/utils/business'
+import { getDayName, socialUrl } from '@/lib/utils/business'
 import { Button } from '@/components/ui/button'
 import BusinessMapWrapper from '@/components/map/BusinessMapWrapper'
 import OpenBadge from '@/components/business/OpenBadge'
@@ -17,6 +17,12 @@ export default async function BusinessPage({ params }: BusinessPageProps) {
   const { slug } = await params
   const business = await getBusinessBySlug(slug)
   if (!business) notFound()
+
+  // Normaliza los links sociales a URLs absolutas para el href. Devuelve null
+  // cuando el campo está vacío, y en ese caso no se renderiza el botón.
+  const websiteUrl = socialUrl(business.website, 'https://')
+  const facebookUrl = socialUrl(business.facebook, 'https://facebook.com/')
+  const instagramUrl = socialUrl(business.instagram, 'https://instagram.com/')
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -57,6 +63,21 @@ export default async function BusinessPage({ params }: BusinessPageProps) {
             {business.whatsapp && (
               <a href={`https://wa.me/${business.whatsapp}`} target="_blank" rel="noopener noreferrer">
                 <Button className="gap-2 bg-green-500 hover:bg-green-600"><MessageCircle className="w-4 h-4" /> WhatsApp</Button>
+              </a>
+            )}
+            {websiteUrl && (
+              <a href={websiteUrl} target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" className="gap-2"><Globe className="w-4 h-4" /> Sitio web</Button>
+              </a>
+            )}
+            {facebookUrl && (
+              <a href={facebookUrl} target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" className="gap-2"><ExternalLink className="w-4 h-4" /> Facebook</Button>
+              </a>
+            )}
+            {instagramUrl && (
+              <a href={instagramUrl} target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" className="gap-2"><AtSign className="w-4 h-4" /> Instagram</Button>
               </a>
             )}
           </div>

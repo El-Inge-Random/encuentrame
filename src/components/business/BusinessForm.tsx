@@ -90,7 +90,7 @@ export default function BusinessForm({ business, categories, readOnly = false }:
     // excede el límite de 1 MB de Server Actions. El archivo ya se subió al
     // Storage arriba; aquí solo mandamos su URL.
     const payload = new FormData()
-    for (const key of ['name', 'description', 'category_id', 'address', 'city', 'state', 'phone', 'whatsapp']) {
+    for (const key of ['name', 'description', 'category_id', 'address', 'city', 'state', 'phone', 'whatsapp', 'website', 'facebook', 'instagram']) {
       payload.set(key, (rawFormData.get(key) as string) ?? '')
     }
     payload.set('cover_image', coverImageUrl ?? '')
@@ -181,6 +181,24 @@ export default function BusinessForm({ business, categories, readOnly = false }:
         <div>
           <Label htmlFor="whatsapp">WhatsApp (con código país)</Label>
           <Input id="whatsapp" name="whatsapp" className="mt-1" defaultValue={business?.whatsapp || ''} placeholder="527227..." disabled={isLocked} />
+        </div>
+      </div>
+
+      <div>
+        <p className="text-sm font-medium text-gray-700 mb-1">Presencia digital (opcional)</p>
+        <div className="space-y-3">
+          <div>
+            <Label htmlFor="website">Sitio web</Label>
+            <Input id="website" name="website" className="mt-1" defaultValue={business?.website || ''} placeholder="https://minegocio.com" disabled={isLocked} />
+          </div>
+          <div>
+            <Label htmlFor="facebook">Facebook</Label>
+            <Input id="facebook" name="facebook" className="mt-1" defaultValue={business?.facebook || ''} placeholder="https://facebook.com/minegocio" disabled={isLocked} />
+          </div>
+          <div>
+            <Label htmlFor="instagram">Instagram</Label>
+            <Input id="instagram" name="instagram" className="mt-1" defaultValue={business?.instagram || ''} placeholder="@minegocio o https://instagram.com/minegocio" disabled={isLocked} />
+          </div>
         </div>
       </div>
       {error && (

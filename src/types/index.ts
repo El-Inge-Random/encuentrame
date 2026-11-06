@@ -29,6 +29,9 @@ export interface Business {
   lat: number | null
   lng: number | null
   cover_image: string | null
+  website: string | null
+  facebook: string | null
+  instagram: string | null
   is_active: boolean
   is_verified: boolean
   status: 'pending' | 'approved' | 'rejected'
