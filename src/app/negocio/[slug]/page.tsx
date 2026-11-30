@@ -111,12 +111,52 @@ export default async function BusinessPage({ params }: BusinessPageProps) {
         )}
 
         {/* Map */}
-        {business.lat && business.lng && (
+        {/* Map + navegación */}
+        {(business.lat && business.lng) || business.address ? (
           <div className="bg-white rounded-2xl shadow-sm p-6 mb-6">
-            <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2"><MapPin className="w-5 h-5" /> Ubicación</h2>
-            <BusinessMapWrapper lat={Number(business.lat)} lng={Number(business.lng)} name={business.name} />
+            <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+              <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+                <MapPin className="w-5 h-5" /> Ubicación
+              </h2>
+              {/* Botón "Cómo llegar" → abre Google Maps */}
+              <a
+                href={
+                  business.lat && business.lng
+                    ? `https://www.google.com/maps/dir/?api=1&destination=${business.lat},${business.lng}`
+                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        [business.address, business.city, business.state].filter(Boolean).join(', ')
+                      )}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button variant="outline" className="gap-2 text-sm">
+                  <MapPin className="w-4 h-4" /> Cómo llegar
+                </Button>
+              </a>
+            </div>
+            {business.lat && business.lng ? (
+              <BusinessMapWrapper
+                lat={Number(business.lat)}
+                lng={Number(business.lng)}
+                name={business.name}
+              />
+            ) : (
+              /* Sin coordenadas: mostrar solo la dirección con enlace a Maps */
+              <div className="rounded-xl bg-slate-50 border border-gray-100 p-4 flex items-start gap-3">
+                <MapPin className="w-5 h-5 text-brand mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm text-gray-700">
+                    {[business.address, business.city, business.state].filter(Boolean).join(', ')}
+                  </p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    Toca "Cómo llegar" para abrir Google Maps
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        ) : null}
 
         {/* Photos */}
         {business.photos && business.photos.length > 0 && (
