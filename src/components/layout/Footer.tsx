@@ -21,6 +21,7 @@ export default function Footer() {
             <Link href="/auth/registro" className="hover:text-white transition-colors">Registra tu negocio</Link>
             <Link href="/recomendar" className="hover:text-white transition-colors">Recomienda un negocio</Link>
             <Link href="/auth/login" className="hover:text-white transition-colors">Iniciar sesión</Link>
+            <Link href="/privacidad" className="hover:text-white transition-colors">Aviso de privacidad</Link>
           </div>
         </div>
         <div className="mt-8 pt-6 border-t border-gray-800 text-xs text-center">
