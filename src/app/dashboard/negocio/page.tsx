@@ -1,19 +1,39 @@
-import { getOwnerBusiness, getCategories } from '@/app/actions/business'
+import { createClient } from '@/lib/supabase/server'
+import { getCategories } from '@/app/actions/business'
 import BusinessForm from '@/components/business/BusinessForm'
 import BusinessGallery from '@/components/business/BusinessGallery'
 import ResubmitButton from '@/components/business/ResubmitButton'
-import type { Category } from '@/types'
+import type { Business, Category } from '@/types'
 
 export const dynamic = 'force-dynamic'
 
-export default async function NegocioPage() {
-  const [business, categories] = await Promise.all([
-    getOwnerBusiness(),
-    getCategories(),
-  ])
+export default async function NegocioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ id?: string }>
+}) {
+  const { id } = await searchParams
+  const categories = await getCategories()
+
+  let business: Business | null = null
+
+  if (id) {
+    // Cargar el negocio específico verificando que pertenezca al usuario autenticado.
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user) {
+      const { data } = await supabase
+        .from('businesses')
+        .select('*, categories(*), business_hours(*), photos(*)')
+        .eq('id', id)
+        .eq('owner_id', user.id)
+        .maybeSingle()
+      business = (data as Business) ?? null
+    }
+  }
 
   const isApproved = business?.status === 'approved'
-  const isPending = business?.status === 'pending'
+  const isPending  = business?.status === 'pending'
   const isRejected = business?.status === 'rejected'
   // El dueño puede editar cuando está aprobado o rechazado; 'pending' es solo lectura.
   const canEdit = isApproved || isRejected
@@ -38,7 +58,7 @@ export default async function NegocioPage() {
             los datos y vuelve a solicitar la aprobación.
           </p>
           <div className="mt-3">
-            <ResubmitButton />
+            <ResubmitButton businessId={business!.id} />
           </div>
         </div>
       )}
@@ -51,18 +71,18 @@ export default async function NegocioPage() {
         />
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm p-6 mt-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Fotos del negocio</h2>
-        {!business ? (
-          <p className="text-sm text-gray-500">Guarda tu negocio para poder agregar fotos.</p>
-        ) : canEdit ? (
-          <BusinessGallery businessId={business.id} photos={business.photos ?? []} />
-        ) : (
-          <p className="text-sm text-gray-500">
-            Podrás agregar fotos cuando tu negocio sea aprobado.
-          </p>
-        )}
-      </div>
+      {business && id && (
+        <div className="bg-white rounded-2xl shadow-sm p-6 mt-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Fotos del negocio</h2>
+          {canEdit ? (
+            <BusinessGallery businessId={business.id} photos={business.photos ?? []} />
+          ) : (
+            <p className="text-sm text-gray-500">
+              Podrás agregar fotos cuando tu negocio sea aprobado.
+            </p>
+          )}
+        </div>
+      )}
     </div>
   )
 }

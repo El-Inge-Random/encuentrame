@@ -9,6 +9,14 @@ export async function saveBusinessHours(businessId: string, hours: Omit<Business
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'No autenticado' }
 
+  // Validación: hora de cierre debe ser posterior a la de apertura.
+  const invalid = hours.filter(
+    h => !h.is_closed && h.opens_at && h.closes_at && h.opens_at >= h.closes_at
+  )
+  if (invalid.length > 0) {
+    return { error: 'La hora de cierre debe ser posterior a la de apertura en todos los días.' }
+  }
+
   // Defensa en servidor: el negocio debe pertenecer al usuario. Se pueden
   // gestionar horarios cuando está aprobado o rechazado; solo 'pending'
   // (en revisión) queda bloqueado.

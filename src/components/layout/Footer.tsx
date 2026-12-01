@@ -2,9 +2,14 @@
 
 import Link from 'next/link'
 import { MapPin } from 'lucide-react'
+import { signOut } from '@/app/actions/auth'
 import CurrentYear from './CurrentYear'
 
-export default function Footer() {
+interface FooterProps {
+  isLoggedIn?: boolean
+}
+
+export default function Footer({ isLoggedIn = false }: FooterProps) {
   return (
     <footer className="bg-gray-900 text-gray-400 py-10 mt-16">
       <div className="max-w-6xl mx-auto px-4">
@@ -20,7 +25,15 @@ export default function Footer() {
             <Link href="/buscar" className="hover:text-white transition-colors">Explorar negocios</Link>
             <Link href="/auth/registro" className="hover:text-white transition-colors">Registra tu negocio</Link>
             <Link href="/recomendar" className="hover:text-white transition-colors">Recomienda un negocio</Link>
-            <Link href="/auth/login" className="hover:text-white transition-colors">Iniciar sesión</Link>
+            {isLoggedIn ? (
+              <form action={signOut}>
+                <button type="submit" className="hover:text-white transition-colors text-left">
+                  Cerrar sesión
+                </button>
+              </form>
+            ) : (
+              <Link href="/auth/login" className="hover:text-white transition-colors">Iniciar sesión</Link>
+            )}
             <Link href="/privacidad" className="hover:text-white transition-colors">Aviso de privacidad</Link>
           </div>
         </div>

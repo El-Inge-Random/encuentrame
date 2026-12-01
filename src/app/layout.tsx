@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 import NavbarServer from '@/components/layout/NavbarServer'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+import FooterServer from '@/components/layout/FooterServer'
 import ServiceWorkerRegister from '@/components/layout/ServiceWorkerRegister'
 import InstallPrompt from '@/components/layout/InstallPrompt'
 import { Toaster } from '@/components/ui/toaster'
@@ -46,7 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <NavbarServer />
         </Suspense>
         <main>{children}</main>
-        <Footer />
+        <FooterServer />
         <Toaster />
         <ServiceWorkerRegister />
         <InstallPrompt />

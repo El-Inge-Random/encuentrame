@@ -89,17 +89,48 @@ export async function getBusinessBySlug(slug: string) {
   return data as Business & { photos: { id: string; url: string; created_at: string }[] }
 }
 
-export async function getOwnerBusiness() {
+/** Devuelve TODOS los negocios del dueño autenticado, ordenados por fecha de creación desc. */
+export async function getOwnerBusinesses(): Promise<Business[]> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
+  if (!user) return []
 
   const { data } = await supabase
     .from('businesses')
-    .select('*, categories(*), business_hours(*), photos(*)')
+    .select('*, categories(*), business_hours(*)')
     .eq('owner_id', user.id)
-    .maybeSingle()
-  return data as Business | null
+    .order('created_at', { ascending: false })
+  return (data ?? []) as Business[]
+}
+
+/** Alias de compatibilidad: devuelve el primer negocio del dueño (o null). */
+export async function getOwnerBusiness(): Promise<Business | null> {
+  const businesses = await getOwnerBusinesses()
+  return businesses[0] ?? null
+}
+
+/**
+ * Genera un slug único para un negocio.
+ * Si `${base}` ya existe en la tabla, intenta `${base}-2`, `${base}-3`…
+ * hasta encontrar uno libre.
+ */
+async function uniqueSlug(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  base: string,
+): Promise<string> {
+  // Buscar slugs que empiecen con el base para decidir el siguiente sufijo
+  // sin hacer N round-trips individuales.
+  const { data } = await supabase
+    .from('businesses')
+    .select('slug')
+    .like('slug', `${base}%`)
+
+  const existing = new Set((data ?? []).map((r: { slug: string }) => r.slug))
+  if (!existing.has(base)) return base
+
+  let n = 2
+  while (existing.has(`${base}-${n}`)) n++
+  return `${base}-${n}`
 }
 
 export async function createBusiness(formData: FormData) {
@@ -108,7 +139,7 @@ export async function createBusiness(formData: FormData) {
   if (!user) return { error: 'No autenticado' }
 
   const name = formData.get('name') as string
-  const slug = slugify(name)
+  const slug = await uniqueSlug(supabase, slugify(name))
 
   const city = (formData.get('city') as string)?.trim()
   if (!city) return { error: 'La ciudad es obligatoria.' }
@@ -152,8 +183,28 @@ export async function createBusiness(formData: FormData) {
     status: 'pending' as const,
   }
 
-  const { error } = await supabase.from('businesses').insert(payload)
-  if (error) return { error: error.message }
+  const insertWithSlug = async (candidate: string) =>
+    supabase.from('businesses').insert({ ...payload, slug: candidate })
+
+  let { error } = await insertWithSlug(slug)
+
+  // Carrera con un negocio invisible para RLS (p. ej. pendiente de OTRO dueño):
+  // uniqueSlug no puede verlo, pero el UNIQUE de slug rebota con 23505. Se
+  // reintenta una vez con sufijo aleatorio corto.
+  if (error && (error as { code?: string }).code === '23505') {
+    const suffix = Math.random().toString(36).slice(2, 6)
+    const retry = await insertWithSlug(`${slug}-${suffix}`)
+    error = retry.error
+  }
+
+  if (error) {
+    return {
+      error:
+        (error as { code?: string }).code === '23505'
+          ? 'Ya existe un negocio con ese nombre. Prueba con un nombre diferente.'
+          : error.message,
+    }
+  }
 
   // Quien registra un negocio pasa a ser dueño: si el perfil era 'user', lo
   // promovemos a 'owner' para que el rol refleje la realidad. (El trigger de
@@ -217,16 +268,17 @@ export async function updateBusiness(id: string, formData: FormData) {
   redirect('/dashboard')
 }
 
-export async function resubmitBusiness(): Promise<{ error: string } | { success: true }> {
+export async function resubmitBusiness(businessId: string): Promise<{ error: string } | { success: true }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'No autenticado' }
 
-  // Solo se puede volver a solicitar aprobación si el negocio del dueño
-  // fue rechazado. Leemos su estado (restringido a su propiedad).
+  // Solo se puede volver a solicitar aprobación si ESTE negocio (del dueño
+  // autenticado) fue rechazado. Leemos su estado restringido a su propiedad.
   const { data: business } = await supabase
     .from('businesses')
     .select('id, status')
+    .eq('id', businessId)
     .eq('owner_id', user.id)
     .maybeSingle()
   if (!business) return { error: 'No autorizado' }

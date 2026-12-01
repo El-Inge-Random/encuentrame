@@ -6,7 +6,11 @@ import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { resubmitBusiness } from '@/app/actions/business'
 
-export default function ResubmitButton() {
+interface ResubmitButtonProps {
+  businessId: string
+}
+
+export default function ResubmitButton({ businessId }: ResubmitButtonProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -14,7 +18,7 @@ export default function ResubmitButton() {
   async function handleClick() {
     setLoading(true)
     setError('')
-    const result = await resubmitBusiness()
+    const result = await resubmitBusiness(businessId)
     if (result && 'error' in result) {
       setError(result.error)
       setLoading(false)
