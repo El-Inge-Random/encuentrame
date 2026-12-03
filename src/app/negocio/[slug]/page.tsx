@@ -4,6 +4,7 @@ import { Phone, MessageCircle, MapPin, Clock, Globe, AtSign, ExternalLink } from
 import { getBusinessBySlug } from '@/app/actions/business'
 import { getDayName, socialUrl } from '@/lib/utils/business'
 import { Button } from '@/components/ui/button'
+import ImageModal from '@/components/ui/ImageModal'
 import BusinessMapWrapper from '@/components/map/BusinessMapWrapper'
 import OpenBadge from '@/components/business/OpenBadge'
 
@@ -29,13 +30,7 @@ export default async function BusinessPage({ params }: BusinessPageProps) {
       <div className="max-w-4xl mx-auto px-4 pt-6">
         <div className="relative h-56 md:h-64 w-full overflow-hidden rounded-2xl bg-gray-100">
           {business.cover_image ? (
-            <Image
-              src={business.cover_image}
-              alt={business.name}
-              fill
-              sizes="(max-width: 896px) 100vw, 896px"
-              className="object-cover"
-            />
+            <ImageModal src={business.cover_image} alt={business.name} />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-8xl">🏪</div>
           )}

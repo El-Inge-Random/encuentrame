@@ -88,7 +88,23 @@ export default async function AdminNegociosPage() {
 
                   return (
                     <tr key={biz.id} className="border-b hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3 font-medium text-gray-900">{biz.name}</td>
+                      <td className="px-4 py-3 font-medium text-gray-900">
+                        <div className="flex flex-col gap-1">
+                          <span>{biz.name}</span>
+                          <div className="flex flex-wrap gap-1">
+                            {!biz.address && (
+                              <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs bg-amber-100 text-amber-700">
+                                Sin dirección
+                              </span>
+                            )}
+                            {(!biz.business_hours || (biz.business_hours as unknown[]).length === 0) && (
+                              <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs bg-amber-100 text-amber-700">
+                                Sin horarios
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
                       <td className="px-4 py-3 text-gray-600">
                         {category?.name ?? <span className="text-gray-300">—</span>}
                       </td>

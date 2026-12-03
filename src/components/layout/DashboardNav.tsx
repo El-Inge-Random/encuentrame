@@ -13,10 +13,11 @@ const navLinks = [
 ]
 
 interface DashboardNavProps {
+  name: string | null
   email: string
 }
 
-export default function DashboardNav({ email }: DashboardNavProps) {
+export default function DashboardNav({ name, email }: DashboardNavProps) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
 
@@ -61,6 +62,7 @@ export default function DashboardNav({ email }: DashboardNavProps) {
       <aside className="w-64 bg-white border-r hidden md:flex flex-col">
         <div className="p-6 border-b">
           <p className="font-semibold text-gray-900">Mi Panel</p>
+          {name && <p className="text-sm text-gray-700 truncate">{name}</p>}
           <p className="text-xs text-gray-500 truncate">{email}</p>
         </div>
         <div className="p-4 flex-1">{links}</div>
@@ -81,6 +83,7 @@ export default function DashboardNav({ email }: DashboardNavProps) {
         </div>
         {open && (
           <div className="bg-white border-b px-4 py-4 shadow-sm">
+            {name && <p className="text-sm text-gray-700 truncate mb-0.5">{name}</p>}
             <p className="text-xs text-gray-400 truncate mb-3">{email}</p>
             {links}
             <div className="mt-3 pt-3 border-t">{logoutBtn}</div>

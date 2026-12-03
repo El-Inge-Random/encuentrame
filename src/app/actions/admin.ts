@@ -75,7 +75,7 @@ export async function getAllBusinesses(): Promise<BusinessWithOwner[] | { error:
 
   const { data, error: queryError } = await supabase
     .from('businesses')
-    .select('*, categories(name, icon, color), profiles(full_name)')
+    .select('*, categories(name, icon, color), profiles(full_name), business_hours(id)')
     .order('created_at', { ascending: false })
 
   if (queryError) return { error: queryError.message }

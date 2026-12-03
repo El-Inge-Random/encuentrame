@@ -1,12 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { createBusiness, updateBusiness } from '@/app/actions/business'
+import { geocodeAddress } from '@/app/actions/geocode'
 import { createClient } from '@/lib/supabase/client'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import LocationPickerWrapper from '@/components/map/LocationPickerWrapper'
 import type { Business, Category } from '@/types'
 
 interface BusinessFormProps {
@@ -27,6 +29,20 @@ export default function BusinessForm({ business, categories, readOnly = false }:
   const [loading, setLoading] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(business?.cover_image ?? null)
+
+  // Ubicación en el mapa: opcional. Si el negocio ya tiene coordenadas
+  // (edición) se muestra el mapa directamente con el pin en esa posición.
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
+    business?.lat != null && business?.lng != null
+      ? { lat: business.lat, lng: business.lng }
+      : null,
+  )
+  const [mapVisible, setMapVisible] = useState(
+    business?.lat != null && business?.lng != null,
+  )
+  const [geoLoading, setGeoLoading] = useState(false)
+  const [geoMessage, setGeoMessage] = useState('')
+  const formRef = useRef<HTMLFormElement>(null)
 
   // Liberar el object URL del preview cuando cambie o al desmontar, para
   // evitar fugas de memoria (solo aplica a los blobs de archivos locales).
@@ -52,6 +68,29 @@ export default function BusinessForm({ business, categories, readOnly = false }:
     }
     setFile(f)
     setPreview(URL.createObjectURL(f))
+  }
+
+  async function handleGeocode() {
+    const form = formRef.current
+    if (!form) return
+    const address = (form.elements.namedItem('address') as HTMLInputElement)?.value?.trim() ?? ''
+    const city = (form.elements.namedItem('city') as HTMLInputElement)?.value?.trim() ?? ''
+    const state = (form.elements.namedItem('state') as HTMLInputElement)?.value?.trim() ?? ''
+    if (!address) return
+
+    setGeoLoading(true)
+    setGeoMessage('')
+    const result = await geocodeAddress(address, city, state)
+    setGeoLoading(false)
+    setMapVisible(true)
+
+    if (result) {
+      setCoords(result)
+    } else {
+      // Sin resultado: mostramos el mapa igualmente (centrado en Tierra
+      // Blanca) para que el dueño marque la ubicación con el pin.
+      setGeoMessage('No encontramos esa dirección. Usa el pin para marcarla manualmente.')
+    }
   }
 
   async function handleSubmit(rawFormData: FormData) {
@@ -93,6 +132,11 @@ export default function BusinessForm({ business, categories, readOnly = false }:
     for (const key of ['name', 'description', 'category_id', 'address', 'city', 'state', 'phone', 'whatsapp', 'website', 'facebook', 'instagram']) {
       payload.set(key, (rawFormData.get(key) as string) ?? '')
     }
+    // Coordenadas opcionales: solo viajan si existen (geocodificación o pin).
+    const latRaw = (rawFormData.get('lat') as string)?.trim()
+    const lngRaw = (rawFormData.get('lng') as string)?.trim()
+    if (latRaw) payload.set('lat', latRaw)
+    if (lngRaw) payload.set('lng', lngRaw)
     payload.set('cover_image', coverImageUrl ?? '')
     const ref = rawFormData.get('ref')
     if (ref) payload.set('ref', ref as string)
@@ -109,7 +153,7 @@ export default function BusinessForm({ business, categories, readOnly = false }:
   }
 
   return (
-    <form action={handleSubmit} className="space-y-5">
+    <form ref={formRef} action={handleSubmit} className="space-y-5">
       <div>
         <Label htmlFor="name">Nombre del negocio *</Label>
         <Input id="name" name="name" required className="mt-1" defaultValue={business?.name} disabled={isLocked} />
@@ -160,8 +204,22 @@ export default function BusinessForm({ business, categories, readOnly = false }:
         </select>
       </div>
       <div>
-        <Label htmlFor="address">Dirección</Label>
-        <Input id="address" name="address" className="mt-1" defaultValue={business?.address || ''} placeholder="Calle, colonia..." disabled={isLocked} />
+        <Label htmlFor="address">Dirección *</Label>
+        <div className="mt-1 flex gap-2">
+          <Input id="address" name="address" defaultValue={business?.address || ''} placeholder="Calle, colonia..." disabled={isLocked} className="flex-1" />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleGeocode}
+            disabled={isLocked || geoLoading}
+            className="shrink-0 border-brand/30 text-brand hover:bg-brand/5"
+          >
+            {geoLoading ? 'Buscando...' : 'Buscar en el mapa'}
+          </Button>
+        </div>
+        {geoMessage && (
+          <p className="mt-1 text-xs text-amber-700">{geoMessage}</p>
+        )}
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
@@ -173,14 +231,31 @@ export default function BusinessForm({ business, categories, readOnly = false }:
           <Input id="state" name="state" className="mt-1" defaultValue={business?.state || ''} placeholder="Ej. Veracruz" disabled={isLocked} />
         </div>
       </div>
+      {!isLocked && mapVisible && (
+        <div>
+          <p className="text-sm font-medium text-gray-700 mb-1">Ubicación en el mapa (opcional)</p>
+          <LocationPickerWrapper
+            lat={coords?.lat ?? null}
+            lng={coords?.lng ?? null}
+            onLocationChange={(lat, lng) => setCoords({ lat, lng })}
+          />
+          {coords && (
+            <p className="mt-2 text-xs text-gray-500">
+              Coordenadas que se guardarán: {coords.lat.toFixed(7)}, {coords.lng.toFixed(7)}
+            </p>
+          )}
+          <input type="hidden" name="lat" value={coords ? String(coords.lat) : ''} />
+          <input type="hidden" name="lng" value={coords ? String(coords.lng) : ''} />
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label htmlFor="phone">Teléfono</Label>
-          <Input id="phone" name="phone" className="mt-1" defaultValue={business?.phone || ''} placeholder="2727..." disabled={isLocked} />
+          <Input id="phone" name="phone" type="tel" inputMode="numeric" className="mt-1" defaultValue={business?.phone || ''} placeholder="2727..." disabled={isLocked} />
         </div>
         <div>
           <Label htmlFor="whatsapp">WhatsApp (con código país)</Label>
-          <Input id="whatsapp" name="whatsapp" className="mt-1" defaultValue={business?.whatsapp || ''} placeholder="527227..." disabled={isLocked} />
+          <Input id="whatsapp" name="whatsapp" type="tel" inputMode="numeric" className="mt-1" defaultValue={business?.whatsapp || ''} placeholder="527227..." disabled={isLocked} />
         </div>
       </div>
 

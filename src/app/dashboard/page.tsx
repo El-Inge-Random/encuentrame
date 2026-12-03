@@ -49,9 +49,9 @@ export default async function DashboardPage() {
           const statusBadge = STATUS_BADGE[business.status]
 
           return (
-            <div key={business.id} className="bg-white rounded-2xl shadow-sm p-6">
+            <div key={business.id} className="bg-white rounded-2xl shadow-sm p-6 overflow-hidden">
               <div className="flex items-start justify-between gap-4 flex-wrap">
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 overflow-hidden">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-lg font-semibold text-gray-900 truncate">{business.name}</h2>
                     <Badge className={statusBadge.className}>{statusBadge.label}</Badge>
@@ -60,7 +60,7 @@ export default async function DashboardPage() {
                     <p className="text-brand-accent text-sm mt-0.5">{business.categories.name}</p>
                   )}
                   {business.address && (
-                    <p className="text-gray-500 text-sm mt-1 truncate">{business.address}</p>
+                    <p className="text-gray-500 text-sm mt-1 line-clamp-2">{business.address}</p>
                   )}
                 </div>
                 {isApproved && business.business_hours && (

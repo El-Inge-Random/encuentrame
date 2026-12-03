@@ -144,6 +144,12 @@ export async function createBusiness(formData: FormData) {
   const city = (formData.get('city') as string)?.trim()
   if (!city) return { error: 'La ciudad es obligatoria.' }
 
+  // Coordenadas opcionales (geocodificación o pin arrastrable).
+  const latRaw = (formData.get('lat') as string)?.trim()
+  const lngRaw = (formData.get('lng') as string)?.trim()
+  const lat = latRaw ? parseFloat(latRaw) : null
+  const lng = lngRaw ? parseFloat(lngRaw) : null
+
   // Garantiza que exista el perfil del usuario antes de crear el negocio.
   // businesses.owner_id tiene FK a profiles(id); si el perfil no se creó en
   // el registro (p.ej. cuentas antiguas o signUp con confirmación de email),
@@ -179,6 +185,8 @@ export async function createBusiness(formData: FormData) {
     website: (formData.get('website') as string)?.trim() || null,
     facebook: (formData.get('facebook') as string)?.trim() || null,
     instagram: (formData.get('instagram') as string)?.trim() || null,
+    lat: lat != null && Number.isFinite(lat) ? lat : null,
+    lng: lng != null && Number.isFinite(lng) ? lng : null,
     // Los negocios nuevos quedan pendientes de aprobación por el admin.
     status: 'pending' as const,
   }
@@ -243,6 +251,15 @@ export async function updateBusiness(id: string, formData: FormData) {
   const city = (formData.get('city') as string)?.trim()
   if (!city) return { error: 'La ciudad es obligatoria.' }
 
+  const address = (formData.get('address') as string)?.trim()
+  if (!address) return { error: 'La dirección es obligatoria.' }
+
+  // Coordenadas opcionales (geocodificación o pin arrastrable).
+  const latRaw = (formData.get('lat') as string)?.trim()
+  const lngRaw = (formData.get('lng') as string)?.trim()
+  const lat = latRaw ? parseFloat(latRaw) : null
+  const lng = lngRaw ? parseFloat(lngRaw) : null
+
   // El dueño nunca toca `status`: no se incluye en el payload del update.
   const payload = {
     name,
@@ -257,6 +274,8 @@ export async function updateBusiness(id: string, formData: FormData) {
     website: (formData.get('website') as string)?.trim() || null,
     facebook: (formData.get('facebook') as string)?.trim() || null,
     instagram: (formData.get('instagram') as string)?.trim() || null,
+    lat: lat != null && Number.isFinite(lat) ? lat : null,
+    lng: lng != null && Number.isFinite(lng) ? lng : null,
     updated_at: new Date().toISOString(),
   }
 
